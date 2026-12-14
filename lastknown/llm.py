@@ -74,7 +74,11 @@ class LLM:
 
 
 def _strip(text):
-    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    # templates that open the think block in the prompt (Qwen3, DeepSeek-R1) send back only the closing tag
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    return text.strip()
 
 
 def _first_json(text):

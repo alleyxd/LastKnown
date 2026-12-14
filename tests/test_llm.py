@@ -4,6 +4,7 @@ import httpx
 from openai import BadRequestError
 
 from lastknown import LLM
+from lastknown.llm import _strip
 
 
 def reply(text, logprobs=None):
@@ -60,3 +61,11 @@ def test_no_thinking_switch_by_default():
     llm = make()
     llm.chat([{"role": "user", "content": "x"}])
     assert llm.client.chat.completions.calls[-1]["extra_body"] == {}
+
+
+def test_strip_drops_reasoning():
+    assert _strip("<think>hmm</think>\n\nYes") == "Yes"
+    # the opening tag was part of the prompt, so only the closing one comes back
+    assert _strip("the user said Austin, so...\n</think>\n\n{\"facts\": []}") == '{"facts": []}'
+    assert _strip("plain answer") == "plain answer"
+    assert _strip(None) == ""
