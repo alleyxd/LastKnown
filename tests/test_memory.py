@@ -46,6 +46,17 @@ def test_later_fact_supersedes_earlier():
     assert "No longer true" in text and "since 2023-01-01: The user lives in Austin." in text
 
 
+def test_same_day_conversations_are_checked_against_each_other():
+    llm = FakeLLM([
+        [{"fact": "The user lives in Seattle.", "implied": False, "topic": "home"}],
+        [{"fact": "The user lives in Austin.", "implied": False, "topic": "home"}],
+    ])
+    mem = Memory(llm, fake_embed)
+    mem.write(["I live in Seattle"], "2024-05-01")
+    mem.write(["Just moved to Austin"], "2024-05-01")
+    assert [f.text for f in mem.ledger.current()] == ["The user lives in Austin."]
+
+
 def test_implied_facts_can_be_dropped():
     llm = FakeLLM([[{"fact": "The user lives in a desert region.", "implied": True, "topic": "home"}]])
     mem = Memory(llm, fake_embed, implied=False)
