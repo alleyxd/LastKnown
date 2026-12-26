@@ -111,17 +111,21 @@ class Memory:
         # facts and vectors go in together, so a failed check below can't leave them out of step
         new = [self.ledger.add(f["fact"].strip(), date, f["implied"], f["topic"]) for f in facts]
         self.vecs.extend(vecs)
+        # facts from an earlier write on the same date count as earlier; the default date has no time of day
+        def earlier(o):
+            return o.date < date or (o.date == date and o.id < new[0].id)
+
         if self.invalidate:
             if any(f.topic == "activity" for f in new):
                 for o in self.ledger.current():
-                    if o.topic == "activity" and o.date < date:
+                    if o.topic == "activity" and earlier(o):
                         self.ledger.supersede(o, next(f for f in new if f.topic == "activity"), expired=True)
             pairs = []
             for f, v in zip(new, vecs):
                 if f.topic not in CHECKED:
                     continue
                 group = GROUPS.get(f.topic, f.topic)
-                cands = [o for o in self.ledger.current() if o.date < f.date and o.topic in CHECKED]
+                cands = [o for o in self.ledger.current() if earlier(o) and o.topic in CHECKED]
                 cands.sort(key=lambda o: -float(self.vecs[o.id] @ v))
                 same = [o for o in cands if GROUPS.get(o.topic, o.topic) == group][: self.k]
                 # topics are noisy, so also look at the closest facts filed elsewhere
